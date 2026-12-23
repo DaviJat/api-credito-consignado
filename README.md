@@ -120,7 +120,3 @@ npm test
 ├── simulador/           # Serviços externos simulados
 └── docker-compose.yml
 ```
-
-## Licença
-
-[MIT](LICENSE)
