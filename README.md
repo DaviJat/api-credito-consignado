@@ -2,7 +2,7 @@
 
 API REST que cadastra empresas e funcionários, calcula a margem consignável e processa pedidos de empréstimo. O Dataprev e o gateway de pagamento são representados por um simulador local, que também reproduz falhas desses serviços.
 
-O projeto é de estudo e não tem vínculo com o Dataprev nem com instituições financeiras.
+> Projeto desenvolvido originalmente como solução do desafio técnico da **Credifit**. O enunciado e os mocks fornecidos pela empresa não fazem parte deste repositório.
 
 ## Fluxo de um empréstimo
 
