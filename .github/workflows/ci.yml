@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: consignado
+          POSTGRES_PASSWORD: consignado
+          POSTGRES_DB: consignado
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U consignado"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://consignado:consignado@localhost:5434/consignado
+      DATAPREV_BASE_URL: http://localhost:3001/dataprev
+      GATEWAY_BASE_URL: http://localhost:3001/gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npx eslint "{src,test}/**/*.ts"
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:e2e
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Wait for the API
+        run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000
+      - if: failure()
+        run: docker compose logs
