@@ -1,63 +1,59 @@
-# Payroll Loan API
+# API de Crédito Consignado
 
 [![CI](https://github.com/DaviJat/api-credito-consignado/actions/workflows/ci.yml/badge.svg)](https://github.com/DaviJat/api-credito-consignado/actions/workflows/ci.yml)
 
-**English** | [Português](README.pt-BR.md)
+API REST que cadastra empresas e funcionários, calcula a margem consignável e processa pedidos de empréstimo. O Dataprev e o gateway de pagamento são representados por um simulador local, que também reproduz falhas desses serviços.
 
-REST API that registers companies and employees, calculates how much of a salary can be committed to a loan, and processes loan requests. In Brazil, payroll loans (*crédito consignado*) are repaid through automatic deductions from the employee's salary.
+> Projeto desenvolvido originalmente como solução do desafio técnico da **Credifit**. O enunciado e os mocks fornecidos pela empresa não fazem parte deste repositório.
 
-The credit score service (Dataprev) and the payment gateway are represented by a local simulator, which can also reproduce failures.
+## Fluxo de um empréstimo
 
-> Originally built as a solution to a technical challenge from **Credifit**. The company's challenge description and mocks are not included in this repository.
+1. A empresa e o funcionário são cadastrados.
+2. O funcionário autoriza a consulta dos seus dados, com validade de 24 horas.
+3. A API verifica se a empresa está habilitada e consulta o score do funcionário.
+4. O pedido passa pelas regras de score, margem e limite de empréstimos.
+5. Se for aceito, o pagamento é enviado ao gateway e as parcelas são geradas.
 
-## How a loan works
-
-1. The company and the employee are registered.
-2. The employee authorizes access to their data for 24 hours.
-3. The API checks that the company is eligible and gets the employee's credit score.
-4. The request is checked against the score, margin and loan limit rules.
-5. If accepted, the payment is sent to the gateway and the installments are created.
-
-| Status | When it happens |
+| Status | Quando ocorre |
 | --- | --- |
-| `aprovado` (approved) | The rules were met and the payment was accepted |
-| `rejeitado` (rejected) | A rule was not met or the payment was declined |
-| `erro_processamento` (processing error) | The gateway failed, but the request was saved |
+| `aprovado` | As regras foram atendidas e o pagamento foi aceito |
+| `rejeitado` | Alguma regra não foi atendida ou o pagamento foi recusado |
+| `erro_processamento` | O gateway falhou, mas o pedido foi salvo |
 
-## Business rules
+## Regras
 
-- The available margin is 35% of the salary, minus the installments of approved loans.
-- The minimum score ranges from 400 to 800, depending on the salary bracket.
-- Each employee can have up to 3 approved loans.
-- Loans are repaid in 1 to 4 interest-free installments.
-- External calls time out after 3 seconds. If Dataprev fails, the API returns `502` and no loan is saved.
-- Passwords are hashed with bcrypt.
+- A margem é de 35% do salário, menos as parcelas dos empréstimos aprovados.
+- O score mínimo varia de 400 a 800, conforme a faixa salarial.
+- Cada funcionário pode ter até 3 empréstimos aprovados.
+- O pagamento é feito em 1 a 4 parcelas, sem juros.
+- As chamadas externas têm limite de 3 segundos. Se o Dataprev falhar, a API responde `502` e nenhum empréstimo é salvo.
+- As senhas são salvas com bcrypt.
 
-## Tech stack
+## Tecnologias
 
-NestJS, TypeScript, TypeORM, PostgreSQL, Jest, Docker and GitHub Actions.
+NestJS, TypeScript, TypeORM, PostgreSQL, Jest e Docker.
 
-## Getting started
+## Como executar
 
 ```bash
 docker compose up --build
 ```
 
-| Service | Address |
+| Serviço | Endereço |
 | --- | --- |
 | API | `http://localhost:3000` |
-| Simulator | `http://localhost:3001` |
+| Simulador | `http://localhost:3001` |
 | PostgreSQL | `localhost:5434` |
 
-### Development
+### Desenvolvimento
 
-Start the database and the simulator:
+Inicie o banco e o simulador:
 
 ```bash
 docker compose up -d db simulador
 ```
 
-Create the `api/.env` file:
+Crie o arquivo `api/.env`:
 
 ```env
 DATABASE_URL=postgresql://consignado:consignado@localhost:5434/consignado
@@ -66,7 +62,7 @@ GATEWAY_BASE_URL=http://localhost:3001/gateway
 PORT=3000
 ```
 
-Then start the API:
+Depois, inicie a API:
 
 ```bash
 cd api
@@ -74,65 +70,57 @@ npm install
 npm run start:dev
 ```
 
-These credentials are for local use only.
+As credenciais são exclusivas do ambiente local.
 
 ## Endpoints
 
-Routes and code use the Portuguese terms from the business domain.
-
-| Method | Route | Description |
+| Método | Rota | O que faz |
 | --- | --- | --- |
-| `POST` | `/empresas` | Register a company |
-| `POST` | `/funcionarios` | Register an employee |
-| `POST` | `/funcionarios/:id/autorizacao-consulta` | Authorize access to the employee's data |
-| `GET` | `/funcionarios/:id/margem` | Get the available margin |
-| `POST` | `/emprestimos/simular` | Simulate the installments |
-| `POST` | `/emprestimos` | Request a loan |
-| `GET` | `/emprestimos` | List loans, with optional filters |
-| `GET` | `/emprestimos/:id` | Get a loan and its installments |
+| `POST` | `/empresas` | Cadastra uma empresa |
+| `POST` | `/funcionarios` | Cadastra um funcionário |
+| `POST` | `/funcionarios/:id/autorizacao-consulta` | Autoriza a consulta de dados |
+| `GET` | `/funcionarios/:id/margem` | Consulta a margem disponível |
+| `POST` | `/emprestimos/simular` | Simula o parcelamento |
+| `POST` | `/emprestimos` | Solicita um empréstimo |
+| `GET` | `/emprestimos` | Lista os empréstimos, com filtros opcionais |
+| `GET` | `/emprestimos/:id` | Detalha um empréstimo e suas parcelas |
 
-The API has no login. Add authentication before using it outside a local environment.
+A API não tem login. Adicione autenticação antes de usá-la fora do ambiente local.
 
-## Simulator
+## Simulador
 
-Responses depend on the data sent:
+As respostas dependem dos dados enviados:
 
-- The last digit of the CPF (Brazilian taxpayer ID) sets the score, from 300 (digit 0) to 930 (digit 9), in steps of 70.
-- CNPJs (company IDs) ending in `99` belong to companies that are not eligible.
+- O último dígito do CPF define o score, de 300 (dígito 0) a 930 (dígito 9), de 70 em 70.
+- CNPJs terminados em `99` são de empresas não habilitadas.
 
-To simulate a failure, change the mode:
+Para simular uma falha, altere o modo:
 
 ```bash
 curl -X PUT http://localhost:3001/modo -d '{"modo": "pagamento-fora"}'
 ```
 
-| Mode | Behavior |
-| --- | --- |
-| `normal` | Everything works |
-| `dataprev-fora` | Dataprev is down |
-| `dataprev-lento` | Dataprev is slow |
-| `pagamento-fora` | The payment gateway is down |
-| `pagamento-recusado` | The payment is declined |
+Os modos são `normal`, `dataprev-fora`, `dataprev-lento`, `pagamento-fora` e `pagamento-recusado`.
 
-## Tests
+## Testes
 
 ```bash
 cd api
 npm test
 ```
 
-On every push, GitHub Actions runs lint, build and tests, and checks that the application starts with Docker Compose.
+A cada push, o GitHub Actions executa lint, build e testes, e verifica se a aplicação inicia com o Docker Compose.
 
-## Project structure
+## Estrutura
 
 ```text
 .
 ├── api/src/modules/
-│   ├── empresas/        # Companies
-│   ├── funcionarios/    # Employees, authorization and margin
-│   ├── emprestimos/     # Loan simulation, requests and installments
-│   ├── dataprev/        # Company status and credit score
-│   └── gateway/         # Payments
-├── simulador/           # Simulated external services
+│   ├── empresas/        # Cadastro de empresas
+│   ├── funcionarios/    # Cadastro, autorização e margem
+│   ├── emprestimos/     # Simulação, solicitação e parcelas
+│   ├── dataprev/        # Consulta de empresa e score
+│   └── gateway/         # Pagamento
+├── simulador/           # Serviços externos simulados
 └── docker-compose.yml
 ```
