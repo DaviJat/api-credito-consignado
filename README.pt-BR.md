@@ -1,5 +1,7 @@
 # API de Crédito Consignado
 
+[English](README.md) | **Português**
+
 API REST que cadastra empresas e funcionários, calcula a margem consignável e processa pedidos de empréstimo. O Dataprev e o gateway de pagamento são representados por um simulador local, que também reproduz falhas desses serviços.
 
 > Projeto desenvolvido originalmente como solução do desafio técnico da **Credifit**. O enunciado e os mocks fornecidos pela empresa não fazem parte deste repositório.
@@ -106,6 +108,8 @@ Os modos são `normal`, `dataprev-fora`, `dataprev-lento`, `pagamento-fora` e `p
 cd api
 npm test
 ```
+
+A cada push, o GitHub Actions executa lint, build e testes, e verifica se a aplicação inicia com o Docker Compose.
 
 ## Estrutura
 
