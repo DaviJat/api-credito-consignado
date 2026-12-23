@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: consignado
+      POSTGRES_PASSWORD: consignado
+      POSTGRES_DB: consignado
+    ports:
+      - "5434:5432"
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U consignado"]
+      interval: 5s
+      retries: 10
+
+  simulador:
+    image: node:22-alpine
+    command: node /app/server.mjs
+    volumes:
+      - ./simulador:/app:ro
+    ports:
+      - "3001:3001"
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://consignado:consignado@db:5432/consignado
+      DATAPREV_BASE_URL: http://simulador:3001/dataprev
+      GATEWAY_BASE_URL: http://simulador:3001/gateway
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      simulador:
+        condition: service_started
+
+volumes:
+  dados:
